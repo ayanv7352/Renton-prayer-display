@@ -1,0 +1,71 @@
+name: Verify and publish prayer display
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: prayer-display-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract display source
+        run: unzip -q -o display-source.zip -x '.github/*' 'README.md'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check whether a refresh is due
+        id: due
+        env:
+          FORCE_BUILD: ${{ github.event_name != 'schedule' && '1' || '0' }}
+        run: node scripts/cloud-refresh.mjs --check-only
+      - name: Install browser dependency
+        if: steps.due.outputs.publish == 'true'
+        run: |
+          npm install --omit=dev --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Verify display and timetable logic
+        if: steps.due.outputs.publish == 'true'
+        run: npm test
+      - name: Check both live rendered sources and build
+        id: update
+        if: steps.due.outputs.publish == 'true'
+        env:
+          FORCE_BUILD: ${{ github.event_name != 'schedule' && '1' || '0' }}
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
+        run: node scripts/cloud-refresh.mjs
+      - uses: actions/configure-pages@v5
+        if: steps.update.outputs.deploy == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.update.outputs.deploy == 'true'
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment
+        if: steps.update.outputs.deploy == 'true'
+      - name: Persist only verified public records
+        if: steps.update.outputs.deploy == 'true'
+        run: |
+          if [ -f verified-schedules.json ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- verified-schedules.json
+            if ! git diff --cached --quiet; then
+              git commit -m 'Update source-verified prayer schedule'
+              git push origin HEAD:main
+            fi
+          fi
