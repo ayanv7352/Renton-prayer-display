@@ -34,5 +34,23 @@
       "backgroundUrl": "https://cdn.mawaqit.net/images/backend/background/21.jpg"
     },
     "checkedAt": "2026-12-29T19:32:36.427Z"
+  },
+  {
+    "date": "2026-12-30",
+    "times": {
+      "Sunrise": "07:57",
+      "Fajr": "06:23",
+      "Dhuhr": "12:11",
+      "Asr": "14:42",
+      "Maghrib": "16:27",
+      "Isha": "18:00"
+    },
+    "source": "https://mawaqit.net/en/w/masjid-al-yousef-renton-98056-united-states?showOnly5PrayerTimes=0",
+    "details": {
+      "jumuaTime": "12:30",
+      "hijriDate": "21 Rajab 1448",
+      "backgroundUrl": "https://cdn.mawaqit.net/images/backend/background/21.jpg"
+    },
+    "checkedAt": "2026-12-30T08:42:57.788Z"
   }
 ]
